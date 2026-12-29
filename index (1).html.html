@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinnamon CLOTHING | Sri Lanka</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f8f3e8;--ink:#2b2118;--gold:#86601f;--bark:#5a361c;--forest:#163a2c;--line:#dccfb6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font:16px/1.6 Jost,system-ui,sans-serif}
+h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;line-height:1.15}
+h1{font-size:clamp(2.6rem,7vw,5rem)}h2{font-size:2.2rem;margin-bottom:20px}h3{font-size:1.4rem}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:1px solid var(--bark);background:none;padding:10px 18px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);background:#fffdf8}
+input[type=checkbox]{width:auto}
+.solid{background:var(--forest);border-color:var(--forest);color:#fff}
+.wa{background:#0f6b3c;border-color:#0f6b3c;color:#fff;display:flex;gap:8px;justify-content:center;align-items:center}
+.full{width:100%;margin-top:10px}
+.wrap{max-width:1180px;margin:auto;padding:48px 20px}
+header{position:sticky;top:0;z-index:5;background:var(--cream);border-bottom:1px solid var(--line);text-align:center;padding:10px 16px}
+.logo{display:inline-flex;align-items:center;gap:10px;font:600 1.7rem 'Cormorant Garamond',serif;color:var(--bark)}
+.logo img{height:64px;width:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;align-items:center}
+nav input{width:170px;padding:5px 10px}nav button{padding:5px 14px}
+.hero{background:linear-gradient(120deg,#efe3c8,#f8f3e8 60%,#e6d3b0);text-align:center;padding:90px 20px;border-bottom:4px double var(--gold)}
+.hero p{margin:14px auto 26px;max-width:520px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 16px}
+.card img{aspect-ratio:4/5;object-fit:cover;width:100%;background:#eee3cc}
+.cats button{font:600 1.5rem 'Cormorant Garamond',serif;padding:34px 10px;border-color:var(--line)}
+.cats button:hover,.cats .on{background:var(--bark);color:#fff}
+.price{color:var(--gold);font-weight:500}small{display:block;opacity:.85}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;align-items:start}
+.green{background:var(--forest);color:#f8f3e8}
+.green input{color:var(--ink)}.green button{border-color:#d9b977}
+footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px}
+footer .logo{color:#e5c98f}footer a{display:block}
+.thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.thumbs img{width:72px;height:90px;object-fit:cover;cursor:pointer}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.pills .on{background:var(--bark);color:#fff}
+details{border-bottom:1px solid var(--line);padding:12px 0;white-space:pre-line}summary{cursor:pointer;font-weight:500}
+#drawer{position:fixed;inset:0 0 0 auto;width:min(400px,100%);background:var(--cream);z-index:9;box-shadow:-10px 0 40px #0004;padding:20px;overflow:auto}
+#drawer[hidden]{display:none}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row img{width:60px;height:75px;object-fit:cover}.row>div:nth-child(2){flex:1}
+label{display:block;margin-top:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;z-index:20}
+#toast:empty{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<aside id="drawer" aria-label="Shopping bag" hidden></aside>
+<div id="toast" role="status"></div>
+<script>
+/* ===== CONFIG ===== */
+const WHATSAPP_NUMBER = '94725157348';
+const BRAND = 'Cinnamon CLOTHING';
+const LOGO_URL = 'logo.png';   // Put your logo file next to index.html with this name
+const DELIVERY_FEE = 400;      // Flat island-wide delivery (LKR)
+const API_URL = '';            // Optional REST endpoint: GET returns products[], PUT saves products[]
+/* SECURITY: a browser-side passcode only hides the screen. It is NOT real protection.
+   Move verification and all writes to a backend/auth layer (e.g. Supabase Auth) before production.
+   A build step may set window.ADMIN_PASSCODE from VITE_ADMIN_PASSCODE / ADMIN_PASSCODE (plain HTML
+   cannot read env vars). The fallback below is the SHA-256 hash of your passcode. */
+const PASS_HASH = '651f3685d7ef7172fb1ea8b5fda28f4bb69df09913d293d02a41f1cb855147ca';
+
+/* ===== SEED CATALOG ===== */
+const art = (color, view) => 'data:image/svg+xml,' + encodeURIComponent(
+ `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view==='Detail'?'90 60 220 275':'0 0 400 500'}"><rect width="400" height="500" fill="#eee3cc"/><path fill="${color}" d="M140 100 60 150l35 75 35-18v200h140V207l35 18 35-75-80-50q-60 ${view==='Back'?20:65}-120 0z"/><text x="200" y="${view==='Detail'?200:460}" text-anchor="middle" font-family="serif" font-size="${view==='Detail'?18:24}" fill="${view==='Detail'?'#f3d99b':'#5a361c'}">${view==='Detail'?'Cinnamon':view}</text></svg>`);
+const base = {sizes:['S','M','L','XL'], installment:true, active:true, featured:false, look:false,
+ guide:'Chest (inches): S 38, M 40, L 42, XL 44.',
+ delivery:'Island-wide delivery Rs 400. Cash on delivery, card or bank transfer. Message us on WhatsApp within 7 days for size exchanges (unworn, tags attached).'};
+const seed = [
+ ['p1','Ceylon Crest Tee','T-Shirts',2450,'#163a2c','Soft cotton crew neck with a cinnamon-leaf crest.',true],
+ ['p2','Spice Route Oversized Tee','Oversized',2950,'#8a4f24','Relaxed drop-shoulder fit in warm cinnamon.',true],
+ ['p3','Galle Linen Shirt','Shirts',4850,'#c9a45c','A breathable shirt for coastal afternoons.',false],
+ ['p4','Kandy Evening Polo','Polos',3650,'#3b2a20','A neat collar for dinners and workdays.',false]
+].map(([id,title,category,price,c,desc,look]) => ({...base,id,title,category,price,desc,look,featured:true,images:['Front','Back','Detail'].map(v=>art(c,v))}));
+
+/* ===== STORAGE ===== */
+const ls = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const valid = a => Array.isArray(a) && a.every(p=>p && /^[\w-]+$/.test(p.id) && typeof p.title==='string' && Number.isFinite(p.price) && Array.isArray(p.images) && Array.isArray(p.sizes));
+let products = ls.get('cc_products', seed); if(!valid(products)) products = seed;
+let bag = ls.get('cc_bag', []), cat = 'All', query = '', size = '', qty = 1, editing = null, draft = [], unlocked = false;
+
+async function persist(next){
+ if(API_URL){
+  try{const r=await fetch(API_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw 0}
+  catch{toast('Server save failed. Nothing was changed.');return false}
+ }
+ if(!ls.set('cc_products',next) && !API_URL){toast('Storage is full. Use fewer or smaller photos.');return false}
+ products=next;return true;
+}
+
+/* ===== HELPERS ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => 'Rs ' + Number(n).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const find = id => products.find(p=>p.id===id);
+const link = id => location.origin + location.pathname + '#p/' + id;
+const wa = msg => window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
+let timer; function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3500)}
+const logo = () => `<a class="logo" href="#home"><img src="${LOGO_URL}" alt="" onerror="this.remove()"><span>Cinnamon CLOTHING</span></a>`;
+const icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21l1.6-4.7A9 9 0 1 1 8 19.500z"/><path d="M8.5 8c0 4 3.500 7.500 7.500 7.500l1-2-2.500-1-1 1c-1.500-.5-2.500-1.500-3-3l1-1-1-2.500z"/></svg>';
+const card = p => `<a class="card" href="#p/${p.id}"><img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="lazy"><h3>${esc(p.title)}</h3><span class="price">${money(p.price)}</span>${p.installment?`<small>or 3 x ${money(p.price/3)}</small>`:''}${p.active?'':'<small>Sold out</small>'}</a>`;
+const cats = () => [...new Set(products.map(p=>p.category))];
+
+/* ===== STOREFRONT ===== */
+function shell(body){
+ return `<header>${logo()}<nav><a href="#home">Home</a>${cats().map(c=>`<a href="#shop" data-cat="${esc(c)}">${esc(c)}</a>`).join('')}
+ <input id="search" type="search" placeholder="Search" aria-label="Search products" value="${esc(query)}"><button data-act="bag">Bag (${bag.reduce((n,i)=>n+i.qty,0)})</button></nav></header><main>${body}</main>
+ <footer class="green"><div class="wrap"><div>${logo()}<p>Everyday clothing from Sri Lanka.</p></div>
+ <div><h3>Shop</h3><a href="#shop" data-cat="All">All pieces</a><a href="#look">Shop the Look</a><a href="#story">Behind the Edit</a></div>
+ <div><h3>Order &amp; contact</h3><a href="https://wa.me/${WHATSAPP_NUMBER}" target="_blank" rel="noopener">WhatsApp 0725157348</a><p>Island-wide delivery</p></div>
+ <form id="news"><h3>Newsletter</h3><input type="email" required placeholder="Email address" aria-label="Email address"><button class="full">Subscribe</button></form></div><p style="text-align:center;padding:0 0 20px"><a href="#admin-sales" aria-label="Owner login" title="Owner login" style="display:inline-block;padding:10px;font-size:1.3rem">&#128274;</a></p></footer>`;
+}
+function gridHTML(){
+ const list=products.filter(p=>(cat==='All'||p.category===cat)&&(p.title+p.category+p.desc).toLowerCase().includes(query.toLowerCase()));
+ return list.map(card).join('')||'<p>No pieces match. Try another word or category.</p>';
+}
+function home(){
+ const looks=products.filter(p=>p.look).slice(0,2);
+ return `<section class="hero"><h1>Warm as Ceylon cinnamon</h1><p>Designed for Sri Lankan days. Order online or on WhatsApp, delivered island-wide.</p><a class="btn solid" href="#shop">Shop the collection</a></section>
+ <section class="wrap"><h2>Shop by Category</h2><div class="grid cats">${['All',...cats()].map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</div></section>
+ ${looks.length?`<section class="wrap split" id="look"><div><h2>Shop the Look</h2><p>Two easy pieces in forest and spice. Choose one to see sizes.</p></div><div class="grid">${looks.map(card).join('')}</div></section>`:''}
+ <section class="green" id="story"><div class="wrap"><h2>Behind the Edit</h2><p style="max-width:620px">We take our colours from the island: cinnamon bark, dry gold and deep forest. Each edit is kept small, so every piece works with the next.</p></div></section>
+ <section class="wrap" id="shop"><h2>The Catalogue</h2><div class="grid" id="grid">${gridHTML()}</div></section>`;
+}
+function detail(p){
+ const more=products.filter(x=>x.id!==p.id).sort((a,b)=>(b.category===p.category)-(a.category===p.category)).slice(0,4);
+ return `<section class="wrap split"><div><img id="main" src="${esc(p.images[0])}" alt="${esc(p.title)}" style="width:100%"><div class="thumbs">${p.images.map((s,i)=>`<img src="${esc(s)}" alt="View ${i+1}" tabindex="0" data-photo>`).join('')}</div></div>
+ <div><h2>${esc(p.title)}</h2><p class="price">${money(p.price)}</p>${p.installment?`<small>or 3 x ${money(p.price/3)}</small>`:''}
+ <p style="margin-top:16px">Size</p><div class="pills">${p.sizes.map(s=>`<button data-size="${esc(s)}" aria-pressed="${s===size}" class="${s===size?'on':''}">${esc(s)}</button>`).join('')}</div>
+ <button data-qty="-1" aria-label="Decrease quantity">-</button> <b id="qty">${qty}</b> <button data-qty="1" aria-label="Increase quantity">+</button>
+ <button class="solid full" data-act="add" ${p.active?'':'disabled'}>${p.active?'ADD TO BAG':'SOLD OUT'}</button>
+ <button class="wa full" data-act="order" ${p.active?'':'disabled'}>${icon} ORDER ON WHATSAPP</button>
+ <details open><summary>Description</summary>${esc(p.desc)}</details><details><summary>Size Guide</summary>${esc(p.guide)}</details><details><summary>Delivery &amp; Exchanges</summary>${esc(p.delivery)}</details></div></section>
+ <section class="wrap"><h2>You May Also Like</h2><div class="grid">${more.map(card).join('')}</div></section>`;
+}
+const current = () => find(location.hash.slice(3));
+
+/* ===== BAG ===== */
+function saveBag(){ls.set('cc_bag',bag);drawBag();const b=$('[data-act=bag]');if(b)b.textContent=`Bag (${bag.reduce((n,i)=>n+i.qty,0)})`}
+function drawBag(){
+ bag=bag.filter(i=>find(i.id)?.active);
+ const sub=bag.reduce((n,i)=>n+find(i.id).price*i.qty,0);
+ $('#drawer').innerHTML=`<button data-act="close">Close</button><h2>Your Bag</h2>${bag.map((i,n)=>{const p=find(i.id);return `<div class="row"><img src="${esc(p.images[0])}" alt=""><div><b>${esc(p.title)}</b><small>Size ${esc(i.size)}</small>${money(p.price*i.qty)}</div><div><button data-line="${n}" data-d="-1" aria-label="Decrease">-</button> ${i.qty} <button data-line="${n}" data-d="1" aria-label="Increase">+</button> <button data-line="${n}" data-d="0">Remove</button></div></div>`}).join('')||'<p>Your bag is empty. Add a piece to start your order.</p>'}
+ ${bag.length?`<p>Subtotal: ${money(sub)}<br>Delivery: ${money(DELIVERY_FEE)}<br><b>Total: ${money(sub+DELIVERY_FEE)}</b></p><button class="wa full" data-act="checkout">${icon} Checkout via WhatsApp</button>`:''}`;
+}
+function checkout(){
+ let sub=0;const lines=bag.map((i,n)=>{const p=find(i.id),t=p.price*i.qty;sub+=t;return `${n+1}. ${p.title}\nSize: ${i.size} | Qty: ${i.qty} | Unit: ${money(p.price)} | ${money(t)}\n${link(p.id)}`});
+ wa(`Brand: ${BRAND}\n\n${lines.join('\n\n')}\n\nSubtotal: ${money(sub)}\nDelivery: ${money(DELIVERY_FEE)}\nTotal LKR: ${money(sub+DELIVERY_FEE)}`);
+}
+
+/* ===== ADMIN (separate route, never linked from the store) ===== */
+const isAdmin = () => /admin-sales/.test(location.pathname+location.hash);
+const field=(k,label,v,type='text')=>`<label>${label}<input name="${k}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="0.01"':''} required></label>`;
+const area=(k,label,v)=>`<label>${label}<textarea name="${k}" rows="3">${esc(v)}</textarea></label>`;
+const check=(k,label,v)=>`<label><input type="checkbox" name="${k}" ${v?'checked':''}> ${label}</label>`;
+function admin(){
+ if(!unlocked) return `<form id="login" class="wrap" style="max-width:420px"><h2>Sales &amp; Inventory</h2><a href="index.html#home">Back to store</a><label>Passcode<input type="password" name="code" required autocomplete="current-password"></label><button class="solid full">Unlock</button></form>`;
+ const p=editing||{...base,title:'',category:'T-Shirts',price:'',desc:''};
+ return `<div class="wrap"><h2>Sales &amp; Inventory</h2><a href="index.html#home">Back to store</a> <button data-act="new">New product</button> <button data-act="export">Export JSON</button> <label>Import JSON backup<input type="file" id="import" accept=".json"></label>
+ <div class="split"><form id="product"><h3>${editing?'Edit product':'Add product'}</h3>${field('title','Title',p.title)}${field('category','Category',p.category)}${field('price','Price (LKR)',p.price,'number')}${field('sizes','Sizes (comma separated)',p.sizes.join(', '))}
+ ${area('desc','Description',p.desc)}${area('guide','Size guide',p.guide)}${area('delivery','Delivery notes',p.delivery)}
+ ${check('installment','Show installment note',p.installment)}${check('featured','Featured (listed first)',p.featured)}${check('look','Shop the Look',p.look)}${check('active','Active (unticked = sold out)',p.active)}
+ <label>Photos<input type="file" id="photos" accept="image/*" multiple></label><div class="thumbs" id="previews">${previews()}</div><button class="solid full">Save product</button></form>
+ <div>${products.map(x=>`<div class="row"><img src="${esc(x.images[0])}" alt=""><div>${esc(x.title)}<small>${money(x.price)} ${x.active?'':'(sold out)'}</small></div><button data-edit="${x.id}">Edit</button><button data-del="${x.id}">Delete</button></div>`).join('')}</div></div></div>`;
+}
+const previews = () => draft.map((s,i)=>`<div><img src="${esc(s)}" alt="Photo ${i+1}"><button type="button" data-move="${i}" data-d="-1" aria-label="Move earlier">&lt;</button><button type="button" data-move="${i}" data-d="1" aria-label="Move later">&gt;</button><button type="button" data-rm="${i}" aria-label="Delete photo">x</button></div>`).join('');
+const shrink = file => new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.78))};i.onerror=rej;i.src=u});
+
+/* ===== ROUTER + EVENTS ===== */
+function render(){
+ const h=location.hash;
+ if(isAdmin()){$('#drawer').hidden=true;$('#app').innerHTML=admin();return}
+ products.sort((a,b)=>b.featured-a.featured);
+ const p=h.startsWith('#p/')&&current();
+ $('#app').innerHTML=shell(p?detail(p):home());
+}
+function route(){
+ if(!isAdmin())unlocked=false;
+ size='';qty=1;render();$('#drawer').hidden=true;
+ const t=['#shop','#look','#story'].includes(location.hash)&&$(location.hash);
+ t?t.scrollIntoView():scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button,a,[data-photo]');if(!t)return;
+ const d=t.dataset,p=current();
+ if(d.cat){cat=d.cat;query='';render();$('#shop')?.scrollIntoView();if(location.hash!=='#shop')location.hash='shop'}
+ if('photo' in d)$('#main').src=t.src;
+ if(d.size){size=d.size;render()}
+ if(d.qty){qty=Math.min(20,Math.max(1,qty+ +d.qty));$('#qty').textContent=qty}
+ if(d.line){const i=bag[d.line];i.qty=+d.d?i.qty+ +d.d:0;bag=bag.filter(x=>x.qty>0);saveBag()}
+ if(d.edit){editing=find(d.edit);draft=[...editing.images];render();scrollTo(0,0)}
+ if(d.del&&t.textContent!=='Confirm delete'){t.textContent='Confirm delete'}
+ else if(d.del){if(await persist(products.filter(x=>x.id!==d.del))){editing=null;draft=[];render()}}
+ if(d.move){const i=+d.move,j=i+ +d.d;if(draft[j]){[draft[i],draft[j]]=[draft[j],draft[i]];$('#previews').innerHTML=previews()}}
+ if(d.rm){draft.splice(+d.rm,1);$('#previews').innerHTML=previews()}
+ switch(d.act){
+  case 'bag':drawBag();$('#drawer').hidden=false;break;
+  case 'close':$('#drawer').hidden=true;break;
+  case 'checkout':checkout();break;
+  case 'add':case 'order':
+   if(!size)return toast('Choose a size first.');
+   if(d.act==='order')wa(`Brand: ${BRAND}\nProduct: ${p.title}\nSize: ${size}\nQuantity: ${qty}\nUnit Price: ${money(p.price)}\nTotal LKR: ${money(p.price*qty)} (+ ${money(DELIVERY_FEE)} delivery)\nProduct URL: ${link(p.id)}`);
+   else{const i=bag.find(x=>x.id===p.id&&x.size===size);i?i.qty+=qty:bag.push({id:p.id,size,qty});saveBag();$('#drawer').hidden=false}
+   break;
+  case 'new':editing=null;draft=[];render();break;
+  case 'export':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(products)],{type:'application/json'}));a.download='cinnamon-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').hidden=true;if(e.key==='Enter'&&e.target.matches('[data-photo]'))$('#main').src=e.target.src});
+document.addEventListener('input',e=>{
+ if(e.target.id!=='search')return;query=e.target.value;cat='All';
+ if(!$('#grid')){history.replaceState(null,'','#shop');render();const s=$('#search');s.focus();s.setSelectionRange(query.length,query.length)}
+ $('#grid').innerHTML=gridHTML();$('#shop').scrollIntoView();
+});
+document.addEventListener('change',async e=>{
+ const el=e.target;
+ if(el.id==='photos'){
+  try{for(const f of el.files)draft.push(await shrink(f));$('#previews').innerHTML=previews()}catch{toast('That image could not be read. Try JPG or PNG.')}
+  el.value='';
+ }
+ if(el.id==='import'&&el.files[0]){
+  try{const data=JSON.parse(await el.files[0].text());if(!valid(data))throw 0;if(await persist(data)){editing=null;draft=[];render();toast('Backup imported.')}}
+  catch{toast('This is not a valid backup file.')}
+ }
+});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));
+ if(f.id==='news'){const list=ls.get('cc_news',[]);ls.set('cc_news',[...list,f.querySelector('input').value]);f.reset();toast('Thank you for subscribing.')}
+ if(f.id==='login'){
+  if(!window.ADMIN_PASSCODE&&!crypto.subtle)return toast('Open this page over HTTPS or localhost.');
+  let ok=window.ADMIN_PASSCODE&&v.code===window.ADMIN_PASSCODE;
+  if(!window.ADMIN_PASSCODE){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v.code));ok=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===PASS_HASH}
+  if(ok){unlocked=true;render()}else toast('Wrong passcode. Try again.');
+ }
+ if(f.id==='product'){
+  const sizes=v.sizes.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!draft.length||!sizes.length)return toast('Add at least one photo and one size.');
+  const item={id:editing?.id||'p'+Date.now(),title:v.title.trim(),category:v.category.trim(),price:+v.price,sizes,desc:v.desc,guide:v.guide,delivery:v.delivery,installment:!!v.installment,featured:!!v.featured,look:!!v.look,active:!!v.active,images:[...draft]};
+  if(await persist(editing?products.map(x=>x.id===item.id?item:x):[...products,item])){editing=null;draft=[];render();toast('Product saved.')}
+ }
+});
+
+(async()=>{
+ if(API_URL){try{const data=await (await fetch(API_URL)).json();if(valid(data))products=data}catch{toast('Showing the saved catalogue.')}}
+ route();
+})();
+</script>
+</body>
+</html>
